@@ -1,0 +1,7 @@
+# The build context is only what the Dockerfile copies
+*
+!entrypoint.sh
+!serve.py
+!requirements.txt
+!LICENSE
+!THIRD-PARTY.md

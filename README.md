@@ -76,7 +76,8 @@ requests build and test; a push to `main` also publishes the tested image and pr
 ## Upgrade
 
 1. Change `BLENDER_MCP_VERSION` and `BLENDER_MCP_COMMIT` in the [Dockerfile](Dockerfile), regenerate
-   `requirements.txt` with the command in its header, and update [THIRD-PARTY.md](THIRD-PARTY.md) and this file.
+   `requirements.txt` with the command in its header, and update [THIRD-PARTY.md](THIRD-PARTY.md), this file and
+   [docs/blender-machine.md](docs/blender-machine.md) (release, commit and zip name).
 2. Merge. After publishing, the workflow opens a pull request with auto-merge that sets the new reference in the
    deployment repository.
 3. Install the add-on of the same release on the Blender machine at the same time.

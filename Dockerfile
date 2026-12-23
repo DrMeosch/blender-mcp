@@ -3,10 +3,12 @@
 # server reaches the add-on socket there (BLENDER_HOST, BLENDER_PORT). The server has no authentication of its own: run
 # it only behind a proxy that checks tokens (README).
 
-FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS build
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # Updated by hand: a new release needs its commit, and the add-on on the Blender machine must be the same release.
 ARG BLENDER_MCP_VERSION=v1.0.3
+
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS build
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ARG BLENDER_MCP_VERSION
 ARG BLENDER_MCP_COMMIT=2cea8d566dde07fbac28a61d698909d69724e853
 RUN apt-get update \
   && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y ca-certificates git \
@@ -24,8 +26,8 @@ RUN git clone --quiet --depth 1 --branch "${BLENDER_MCP_VERSION}" https://projec
   && /opt/venv/bin/pip check
 
 FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
-# The release this image was built from (the ARG of the build stage is repeated here to reach the label)
-ARG BLENDER_MCP_VERSION=v1.0.3
+# The release this image was built from
+ARG BLENDER_MCP_VERSION
 LABEL org.opencontainers.image.title="blender-mcp" \
       org.opencontainers.image.description="Unofficial container image of the Blender Lab MCP server, over streamable HTTP" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \

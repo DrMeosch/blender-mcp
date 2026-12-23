@@ -208,9 +208,12 @@ manager):
 $pw = Read-Host -AsSecureString 'Password for blender-mcp'
 New-LocalUser blender-mcp -Password $pw -PasswordNeverExpires -UserMayNotChangePassword -Description 'Runs Blender for blender-mcp'
 New-Item -ItemType Directory C:\blender-projects
-icacls C:\blender-projects /grant 'blender-mcp:(OI)(CI)M'
-icacls C:\blender /grant 'blender-mcp:(OI)(CI)RX'
-icacls C:\blender-mcp-src /grant 'blender-mcp:(OI)(CI)RX'
+# Folders under C:\ let every local account write by inheritance: drop that and name who may do what
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$full = '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F'          # Administrators, SYSTEM
+icacls C:\blender-projects /inheritance:r /grant $full "${me}:(OI)(CI)M" 'blender-mcp:(OI)(CI)M'
+icacls C:\blender /inheritance:r /grant $full "${me}:(OI)(CI)RX" 'blender-mcp:(OI)(CI)RX'
+icacls C:\blender-mcp-src /inheritance:r /grant $full "${me}:(OI)(CI)M" 'blender-mcp:(OI)(CI)RX'
 # install for that account, once: run it as that account
 $cred = Get-Credential blender-mcp
 Start-Process C:\blender\blender.exe -Credential $cred -WorkingDirectory C:\blender-projects -Wait `

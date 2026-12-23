@@ -163,7 +163,13 @@ jobs:
           export GH_TOKEN=$APP_TOKEN
           gh auth setup-git
           git clone --quiet --depth 1 --branch master https://github.com/DrMeosch/infra.git "$infra"
-          GH_TOKEN=$READ_TOKEN .github/scripts/update-pin.sh "$infra" "$REFERENCE"
+          open=$(gh pr list --repo DrMeosch/infra --head bot/image-blender-mcp --base master --json number --jq '.[].number')
+          pending=
+          if [ -n "$open" ]; then
+            git -C "$infra" fetch --quiet --depth 1 origin bot/image-blender-mcp
+            pending=FETCH_HEAD
+          fi
+          GH_TOKEN=$READ_TOKEN .github/scripts/update-pin.sh "$infra" "$REFERENCE" "$pending"
           git -C "$infra" diff --quiet && exit 0
           git -C "$infra" config user.name "$BOT"
           git -C "$infra" config user.email "$(gh api "/users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
@@ -175,7 +181,7 @@ jobs:
           git -C "$infra" push --quiet --force origin bot/image-blender-mcp
           body="Build: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"$'\n\n## Changelog\n\n'"Changed: blender-mcp $version."
           cd "$infra"
-          if [ -n "$(gh pr list --head bot/image-blender-mcp --base master --json number --jq '.[].number')" ]; then
+          if [ -n "$open" ]; then
             gh pr edit bot/image-blender-mcp --title "$title" --body "$body"
           else
             gh pr create --head bot/image-blender-mcp --base master --title "$title" --body "$body"

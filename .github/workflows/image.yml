@@ -182,8 +182,8 @@ jobs:
           body="Build: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"$'\n\n## Changelog\n\n'"Changed: blender-mcp $version."
           cd "$infra"
           if [ -n "$open" ]; then
-            gh pr edit bot/image-blender-mcp --title "$title" --body "$body"
+            gh pr edit bot/image-blender-mcp --title "$title" --body "$body" > /dev/null
           else
-            gh pr create --head bot/image-blender-mcp --base master --title "$title" --body "$body"
+            gh pr create --head bot/image-blender-mcp --base master --title "$title" --body "$body" > /dev/null
           fi
           gh pr merge bot/image-blender-mcp --auto --merge --match-head-commit "$(git rev-parse HEAD)"

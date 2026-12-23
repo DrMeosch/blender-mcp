@@ -259,7 +259,12 @@ Register-ScheduledTask -TaskName BlenderMCP -Action $action -Trigger $trigger -S
   -User blender-mcp -Password ([Net.NetworkCredential]::new('', $pw).Password) -RunLevel Limited
 ```
 
-The account needs the "Log on as a batch job" right, which a new local user has by default unless a policy removes it.
+The account needs the "Log on as a batch job" right, and a new local user may not have it: by default Microsoft
+[lists](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/log-on-as-a-batch-job)
+Administrators and, on servers, also Backup Operators and Performance Log Users as its holders. If the task fails to log
+on (`LastTaskResult` 2147943785), add `blender-mcp` under Local Security Policy (`secpol.msc`) > Local Policies > User
+Rights Assignment > "Log on as a batch job", then start the task again.
+
 Registering the task does not start it. Start it only after step 2 is confirmed, and verify from a second machine right
 after (see "Verify", step 1):
 
@@ -291,9 +296,9 @@ rules), and fix the rule.
    ```sh
    docker exec blender-mcp python -c 'import os, socket; socket.create_connection((os.environ["BLENDER_HOST"], int(os.environ["BLENDER_PORT"])), 5); print("reachable")'
    ```
-4. The add-on answers, protocol check by hand from the Docker host (one NUL-terminated JSON request, one reply; expect `"status": "ok"` and the result 2):
+4. The add-on answers, protocol check by hand from the Docker host (one NUL-terminated JSON request, one reply; expect `"status": "ok"` and the result `{"sum": 2}`; `result` must be a dict):
    ```sh
-   printf '{"type":"execute","code":"result = 1 + 1","strict_json":false}\0' | nc -w 10 BLENDER_IP 9876
+   printf '{"type":"execute","code":"result = {\\"sum\\": 1 + 1}","strict_json":false}\0' | nc -w 10 BLENDER_IP 9876
    ```
 5. End to end through the MCP server, with the Blender version check, from a checkout of this repository on a machine that
    can reach your proxy. The token is read from a file, so that it is in no command line:
@@ -312,9 +317,35 @@ If a tool fails:
 | log line `Address already in use` | Another Blender (for example a desktop one with Auto Start) already holds the port. |
 | tools `get_screenshot_*`, `jump_to_*` fail | Expected in headless mode. |
 
-Upgrade: build and install the new add-on release the same way (on Linux stop the service first and rerun the extension
-commands, on Windows rerun the `install-file` step as the `blender-mcp` account), then deploy the new image. Keep the
-add-on and the image on the same release.
+## Upgrade
+
+Keep the add-on and the image on the same release: upgrade the add-on as below, then deploy the new image. The source
+folder of the first install is reused (it keeps its permissions), so fetch the new release tag instead of cloning.
+
+Linux:
+
+```sh
+sudo systemctl stop blender-mcp
+sudo -u blender-mcp git -C /var/lib/blender-mcp/src fetch --depth 1 origin tag v1.0.3
+sudo -u blender-mcp git -C /var/lib/blender-mcp/src checkout v1.0.3
+sudo -u blender-mcp git -C /var/lib/blender-mcp/src rev-parse HEAD     # expect the commit named in step 1
+# Now run the commands of step 1 from "export BLENDER_USER_RESOURCES" to the end of that block, then:
+sudo systemctl start blender-mcp
+```
+
+Windows:
+
+```powershell
+# elevated
+Stop-ScheduledTask BlenderMCP
+git -C C:\blender-mcp-src fetch --depth 1 origin tag v1.0.3
+git -C C:\blender-mcp-src checkout v1.0.3
+git -C C:\blender-mcp-src rev-parse HEAD        # expect the commit named in step 1
+# Now run the "extension build" command of step 1, and its last two commands (Get-Credential and Start-Process), then:
+Start-ScheduledTask BlenderMCP
+```
+
+With a desktop Blender, build the new zip the same way, install it from disk as before and restart Blender.
 
 ## What was tested and what was not
 
@@ -322,12 +353,13 @@ Tested while this setup was designed, on a Debian 12 x86-64 machine without a GP
 tarball and its libraries, building and installing the add-on with the commands above (including `--online-mode
 --enable` and `BLENDER_USER_RESOURCES`), starting the add-on socket headless with `--command blender_mcp`, and the MCP
 server driving it (code execution, EEVEE and Cycles renders, the missing-`libegl1` failure). The
-download URLs and checksums were checked against the Blender download site when this guide was written.
+download URLs and checksums were checked against the Blender download site when this guide was written. The Linux upgrade
+commands and the request of "Verify" step 4 (sent to `127.0.0.1` without `nc`) were run against a real Blender in a
+Debian 12 container, without systemd.
 
 Not tested: the systemd unit and its hardening lines, including `IPAddressDeny`/`IPAddressAllow` (if Blender fails to
 start under `ProtectSystem=strict` or cannot be reached by the Docker host, relax those lines first), the firewall
 inspection commands, the ufw and nftables rules, everything on Windows (install, the account and `icacls` steps, the
-scheduled task, the firewall rule), the desktop modes on both systems, the `nc` protocol check against a real Blender
-(the framing is from the add-on's source and was exercised against a stand-in), and a real MCP client. Treat the first
+scheduled task, the firewall rule), the desktop modes on both systems, and a real MCP client. Treat the first
 run on each system as a test and adjust. The `*_for_cli` tools are not served (the image's [`serve.py`](../serve.py)
 leaves them out: they need a Blender next to the MCP server), so nothing on the Blender machine needs to support them.

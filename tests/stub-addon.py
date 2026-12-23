@@ -2,12 +2,15 @@
 """Stand-in for the blender-mcp add-on, for the image smoke test: usage stub-addon.py <host> <port>.
 
 Speaks the add-on's wire protocol (one NUL-terminated JSON request per connection, one NUL-terminated JSON reply)
-and answers "execute" requests by running the code with exec() and returning its `result` variable, which is
-what the add-on does inside Blender. Test double only: it runs whatever it is sent.
+and answers "execute" requests by running the code with exec() and returning its `result` variable, which must
+be a dict, as the add-on requires. `bpy` is a stand-in that only knows its version. Test double only: it runs whatever it is sent.
 """
 import json
 import socketserver
 import sys
+import types
+
+sys.modules["bpy"] = types.SimpleNamespace(app=types.SimpleNamespace(version_string="5.1.2"))
 
 
 class Handler(socketserver.BaseRequestHandler):
@@ -25,7 +28,10 @@ class Handler(socketserver.BaseRequestHandler):
             scope = {}
             try:
                 exec(request["code"], scope)
-                reply = {"status": "ok", "result": scope.get("result")}
+                result = scope.get("result")
+                if not isinstance(result, dict):
+                    raise TypeError("The `result` variable must be a dict, not " + type(result).__name__)
+                reply = {"status": "ok", "result": result}
             except Exception as ex:
                 reply = {"status": "error", "message": repr(ex)}
         self.request.sendall(json.dumps(reply).encode() + b"\0")

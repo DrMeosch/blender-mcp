@@ -80,7 +80,7 @@ echo "ok: a tool call reached the add-on and returned"
 
 if [[ -n $expected ]]; then
   version=$(call 'import bpy
-result = bpy.app.version_string')
-  [[ $version == "\"$expected\"" ]] || fail "Blender is $version, expected $expected"
+result = {"version": bpy.app.version_string}')
+  [[ $version == "{\"version\": \"$expected\"}" ]] || fail "Blender is $version, expected $expected"
   echo "ok: Blender $expected"
 fi

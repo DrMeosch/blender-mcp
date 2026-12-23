@@ -68,7 +68,7 @@ docker start "$addon" > /dev/null
 # shellcheck disable=SC2016 # expands inside the client container
 in_client bash -c 'for _ in $(seq 30); do (: < /dev/tcp/addon/9876) 2> /dev/null && exit 0; sleep 1; done; exit 1' \
   || fail "the stand-in add-on did not start"
-in_client /smoke-test.sh http://server:8000 none
+in_client /smoke-test.sh http://server:8000 none 5.1.2 # the Blender version of stub-addon.py
 in_client python /large-answer.py http://server:8000
 [[ "$(docker inspect -f '{{.State.OOMKilled}} {{.State.Running}}' "$server")" == "false true" ]] \
   || fail "the server did not survive the large answer within its memory limit"

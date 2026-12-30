@@ -6,7 +6,7 @@
 # Updated by hand: a new release needs its commit, and the add-on on the Blender machine must be the same release.
 ARG BLENDER_MCP_VERSION=v1.0.3
 
-FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS build
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS build
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG BLENDER_MCP_VERSION
 ARG BLENDER_MCP_COMMIT=2cea8d566dde07fbac28a61d698909d69724e853
@@ -25,7 +25,7 @@ RUN git clone --quiet --depth 1 --branch "${BLENDER_MCP_VERSION}" https://projec
   && /opt/venv/bin/pip install --no-cache-dir --no-deps --no-build-isolation /tmp/blender_mcp/mcp \
   && /opt/venv/bin/pip check
 
-FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
 # The release this image was built from
 ARG BLENDER_MCP_VERSION
 LABEL org.opencontainers.image.title="blender-mcp" \
